@@ -6,6 +6,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.Binder;
 
 public final class DKFeatureProvider extends ContentProvider {
     public static final String AUTHORITY = "com.duykhanh.zalomod.features";
@@ -29,6 +30,18 @@ public final class DKFeatureProvider extends ContentProvider {
     @Override public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) {
         Context context = getContext();
         if (context == null || !"/runtime".equals(uri.getPath()) || values == null) return 0;
+        String[] callerPackages = context.getPackageManager()
+                .getPackagesForUid(Binder.getCallingUid());
+        boolean fromZalo = false;
+        if (callerPackages != null) {
+            for (String callerPackage : callerPackages) {
+                if ("com.zing.zalo".equals(callerPackage)) {
+                    fromZalo = true;
+                    break;
+                }
+            }
+        }
+        if (!fromZalo) return 0;
         String key = values.getAsString("key");
         String status = values.getAsString("status");
         String detail = values.getAsString("detail");
