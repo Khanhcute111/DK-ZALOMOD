@@ -148,6 +148,8 @@ public final class DKZaloModule extends XposedModule {
         } catch (Throwable error) {
             privacyHooksInstalled.set(false);
             log(Log.WARN, TAG, "DexKit privacy preflight failed; hooks skipped", error);
+            setFeatureStatus("privacy.hide_seen", "failed", error.getClass().getSimpleName());
+            setFeatureStatus("privacy.silent_typing", "failed", error.getClass().getSimpleName());
         }
     }
 
@@ -245,6 +247,7 @@ public final class DKZaloModule extends XposedModule {
             if (target == null || target.getReturnType() != boolean.class
                     || !Modifier.isStatic(target.getModifiers())) {
                 log(Log.WARN, TAG, "Profile music target failed signature validation");
+                setFeatureStatus("profile.restore_music", "rejected", "Chữ ký phương thức không khớp");
                 return;
             }
             hook(target).setId("dk-zalomod-restore-profile-music").intercept(chain -> {
@@ -262,6 +265,8 @@ public final class DKZaloModule extends XposedModule {
                     "Đã cài hook nhạc hồ sơ; cần kiểm tra hành vi thực tế");
         } catch (Throwable error) {
             log(Log.WARN, TAG, "Profile music adapter skipped safely", error);
+            setFeatureStatus("profile.restore_music", "failed",
+                    error.getClass().getSimpleName() + ": " + String.valueOf(error.getMessage()));
         }
     }
 
