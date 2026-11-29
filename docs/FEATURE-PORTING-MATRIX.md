@@ -7,7 +7,7 @@ Runtime: LibXposed API 102. Unsupported versions fail closed.
 
 | Feature | Source state | Runtime state | Notes |
 |---|---|---|---|
-| Hide Zinstant card | Adapter integrated | Not device-verified | Targets `ZinstantAdItemView.c`; exact schema revision 23 anchor. |
+| Hide Zinstant card | Adapter integrated | Build/device verification pending | Targets `ZinstantAdItemView.c`; exact schema revision 23 anchor; user toggle `ads.hide_zinstant`. |
 | Hide seen status | DexKit adapter integrated | Build/device verification pending | Ported from upstream discovery pattern; disabled by default; setting key `privacy.hide_seen`. |
 | Silent typing | DexKit adapter integrated | Build/device verification pending | Ported from upstream discovery pattern; disabled by default; setting key `privacy.silent_typing`. |
 | Feature settings UI | Integrated | Build/device verification pending | Main activity toggles; Zalo reads state through exported read-only provider. Restart Zalo after changes. |
