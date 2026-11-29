@@ -11,6 +11,12 @@ import android.view.View;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.List;
+import org.luckypray.dexkit.DexKitBridge;
+import org.luckypray.dexkit.query.FindMethod;
+import org.luckypray.dexkit.query.enums.StringMatchType;
+import org.luckypray.dexkit.query.matchers.MethodMatcher;
+import org.luckypray.dexkit.result.MethodData;
 
 import io.github.libxposed.api.XposedModule;
 import io.github.libxposed.api.XposedModuleInterface;
@@ -32,6 +38,9 @@ public final class DKZaloModule extends XposedModule {
     private final AtomicBoolean contextProbeInstalled = new AtomicBoolean(false);
     private final AtomicBoolean versionReported = new AtomicBoolean(false);
     private final AtomicBoolean zinstantHookInstalled = new AtomicBoolean(false);
+    private final AtomicBoolean privacyHooksInstalled = new AtomicBoolean(false);
+    private static DexKitBridge dexKitBridge;
+    private static volatile ClassLoader currentZaloClassLoader;
 
     @Override
     public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
@@ -84,7 +93,9 @@ public final class DKZaloModule extends XposedModule {
             if (versionCode == SUPPORTED_ZALO_VERSION_CODE) {
                 log(Log.INFO, TAG, "Exact Zalo profile match: " + versionName
                         + " (" + versionCode + "); starting feature preflight.");
+                currentZaloClassLoader = context.getClassLoader();
                 installZinstantAdHook(context.getClassLoader());
+                installPrivacyHooks(context);
             } else {
                 log(Log.WARN, TAG, "Unsupported Zalo build " + versionName + " (" + versionCode
                         + "); all feature hooks remain disabled.");
@@ -92,6 +103,85 @@ public final class DKZaloModule extends XposedModule {
         } catch (PackageManager.NameNotFoundException error) {
             log(Log.WARN, TAG, "Zalo package identity unavailable; hooks remain disabled", error);
         }
+    }
+
+    /**
+     * DexKit-backed adapters for the upstream hide-seen and silent-typing features.
+     * Discovery is fail-closed and refuses overly broad matches.
+     */
+    private void installPrivacyHooks(Context context) {
+        if (!privacyHooksInstalled.compareAndSet(false, true)) return;
+        try {
+            dexKitBridge = DexKitBridge.create(context.getApplicationInfo().sourceDir);
+            installPrivacyMethod("dk-zalomod-hide-seen",
+                    FindMethod.create().matcher(MethodMatcher.create()
+                            .modifiers(Modifier.PUBLIC | Modifier.FINAL)
+                            .returnType("void").paramCount(2)
+                            .paramTypes("java.util.ArrayList", "boolean")
+                            .addUsingString("SendSeenManager", StringMatchType.Equals)
+                            .addUsingString("MessageRepository", StringMatchType.Equals)
+                            .addUsingString("MsgList:", StringMatchType.Contains)
+                            .addUsingNumber(203).addUsingNumber(107)),
+                    "privacy.hide_seen");
+            installPrivacyMethod("dk-zalomod-silent-typing",
+                    FindMethod.create().matcher(MethodMatcher.create()
+                            .modifiers(Modifier.PUBLIC | Modifier.FINAL)
+                            .returnType("void").paramCount(4)
+                            .paramTypes("java.lang.String", "int", "boolean", "boolean")
+                            .addUsingString("MessageRepository", StringMatchType.Equals)
+                            .addUsingNumber(10000).addUsingNumber(3000).addUsingNumber(3600001)),
+                    "privacy.silent_typing");
+        } catch (Throwable error) {
+            privacyHooksInstalled.set(false);
+            log(Log.WARN, TAG, "DexKit privacy preflight failed; hooks skipped", error);
+        }
+    }
+
+    private void installPrivacyMethod(String prefix, FindMethod query, String settingKey) {
+        try {
+            List<MethodData> matches = dexKitBridge.findMethod(query);
+            if (matches == null || matches.isEmpty()) {
+                log(Log.WARN, TAG, "No DexKit match for " + settingKey + "; skipped");
+                return;
+            }
+            if (matches.size() > 3) {
+                log(Log.WARN, TAG, "Too many matches for " + settingKey
+                        + " (" + matches.size() + "); refusing broad hook");
+                return;
+            }
+            int installed = 0;
+            for (MethodData data : matches) {
+                Method target = data.getMethodInstance(currentZaloClassLoader);
+                if (target == null || target.getReturnType() != void.class) continue;
+                hook(target).setId(prefix + "-" + installed).intercept(chain -> {
+                    if (isFeatureEnabled(settingKey)) return null;
+                    return chain.proceed();
+                });
+                installed++;
+            }
+            log(Log.INFO, TAG, "Installed " + installed + " hook(s) for " + settingKey);
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Feature hook skipped for " + settingKey, error);
+        }
+    }
+
+    private boolean isFeatureEnabled(String key) {
+        android.database.Cursor cursor = null;
+        try {
+            android.net.Uri uri = android.net.Uri.parse(
+                    "content://com.duykhanh.zalomod.features/state");
+            cursor = getApplicationContext().getContentResolver()
+                    .query(uri, new String[]{"key", "enabled"}, null, null, null);
+            if (cursor == null) return false;
+            while (cursor.moveToNext()) {
+                if (key.equals(cursor.getString(0))) return cursor.getInt(1) == 1;
+            }
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Feature setting unavailable: " + key, error);
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+        return false;
     }
 
     /**
