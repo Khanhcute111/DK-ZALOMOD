@@ -16,6 +16,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Switch;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
@@ -58,8 +59,19 @@ public class MainActivity extends Activity {
         TextView title = text("Duy Khánh Mod", 30, Color.WHITE);
         title.setPadding(0, dp(8), 0, dp(4));
         root.addView(title);
-        TextView subtitle = text("Floating tools • Local-first • Android", 13, 0xff9ba9bd);
+        TextView subtitle = text("Xposed module • Tùy chỉnh tính năng Zalo", 13, 0xff9ba9bd);
         root.addView(subtitle);
+
+        TextView featureTitle = text("TÍNH NĂNG MODULE", 13, 0xff9ba9bd);
+        featureTitle.setPadding(0, dp(20), 0, dp(8));
+        root.addView(featureTitle);
+        addFeatureSwitch(root, "Ẩn trạng thái đã xem", "privacy.hide_seen",
+                "Chặn lời gọi gửi trạng thái đã xem từ Zalo.");
+        addFeatureSwitch(root, "Ẩn trạng thái đang nhập", "privacy.silent_typing",
+                "Chặn tín hiệu đang nhập khi bạn soạn tin.");
+        TextView restartNote = text("Thay đổi tính năng cần khởi động lại Zalo. Chỉ hỗ trợ Zalo 26.08.01 ở bản thử nghiệm này.", 12, 0xffffc56b);
+        restartNote.setPadding(0, dp(6), 0, dp(8));
+        root.addView(restartNote);
 
         TextView status = text(Settings.canDrawOverlays(this)
                 ? "● Quyền hiển thị trên ứng dụng: ĐÃ CẤP"
@@ -114,6 +126,26 @@ public class MainActivity extends Activity {
         TextView foot = text("DK-ZALOMOD • Lê Văn Duy Khánh 207\nMenu nổi chỉ tạo lối tắt do bạn chủ động bấm; không đọc trộm tin nhắn hay tự gửi nội dung.", 12, 0xff7e8da3);
         foot.setPadding(0, dp(22), 0, 0);
         root.addView(foot);
+    }
+
+
+    private void addFeatureSwitch(LinearLayout root, String label, String key, String description) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(12), dp(8), dp(12), dp(8));
+        row.setBackgroundColor(Color.rgb(18, 26, 40));
+        Switch toggle = new Switch(this);
+        toggle.setText(label);
+        toggle.setTextColor(Color.WHITE);
+        toggle.setChecked(prefs.getBoolean(key, false));
+        toggle.setOnCheckedChangeListener((button, checked) ->
+                prefs.edit().putBoolean(key, checked).apply());
+        row.addView(toggle);
+        TextView hint = text(description, 12, 0xff9ba9bd);
+        row.addView(hint);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = dp(8);
+        root.addView(row, lp);
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
