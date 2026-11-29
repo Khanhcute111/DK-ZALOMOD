@@ -188,6 +188,46 @@ public final class DKZaloModule extends XposedModule {
         return false;
     }
 
+
+    /**
+     * Restores profile music preference gates using the upstream DexKit signature.
+     * The adapter is installed only when the target is a unique exact match.
+     */
+    private void installProfileMusicHook() {
+        try {
+            List<MethodData> matches = dexKitBridge.findMethod(FindMethod.create()
+                    .matcher(MethodMatcher.create()
+                            .modifiers(Modifier.PUBLIC | Modifier.STATIC)
+                            .returnType("boolean").paramCount(4)
+                            .paramTypes("java.lang.String", "boolean", "boolean", "boolean")
+                            .addUsingString("get XML preference -> force to db, need clean code: %s",
+                                    StringMatchType.Equals)));
+            if (matches == null || matches.size() != 1) {
+                log(Log.WARN, TAG, "Profile music target not unique; adapter skipped");
+                return;
+            }
+            Method target = matches.get(0).getMethodInstance(currentZaloClassLoader);
+            if (target == null || target.getReturnType() != boolean.class
+                    || !Modifier.isStatic(target.getModifiers())) {
+                log(Log.WARN, TAG, "Profile music target failed signature validation");
+                return;
+            }
+            hook(target).setId("dk-zalomod-restore-profile-music").intercept(chain -> {
+                if (!isFeatureEnabled("profile.restore_music")) return chain.proceed();
+                Object arg = chain.getArg(0);
+                if (!(arg instanceof String)) return chain.proceed();
+                String key = (String) arg;
+                if (key.startsWith("ENABLE_PROFILE_MUSIC_")
+                        || key.startsWith("ENABLE_PROFILE_RBT_MUSIC_")) return true;
+                if (key.startsWith("ENABLE_FORCE_MOVE_MP3_TO_RBT_")) return false;
+                return chain.proceed();
+            });
+            log(Log.INFO, TAG, "Restore profile music adapter installed");
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Profile music adapter skipped safely", error);
+        }
+    }
+
     /**
      * Hides the native Zinstant ad card after its own bind method completes.
      * This is deliberately limited to the exact class/method pair in the
