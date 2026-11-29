@@ -1,0 +1,44 @@
+package com.duykhanh.zalomod;
+
+import android.content.ContentProvider;
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.net.Uri;
+
+public final class DKFeatureProvider extends ContentProvider {
+    public static final String AUTHORITY = "com.duykhanh.zalomod.features";
+    private static final String PREFS = "dk_zalo";
+
+    @Override public boolean onCreate() { return true; }
+
+    @Override public Cursor query(Uri uri, String[] projection, String selection,
+            String[] selectionArgs, String sortOrder) {
+        Context context = getContext();
+        if (context == null || !"/state".equals(uri.getPath())) return null;
+        MatrixCursor cursor = new MatrixCursor(new String[]{"key", "enabled"});
+        var prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        cursor.addRow(new Object[]{"privacy.hide_seen", prefs.getBoolean("privacy.hide_seen", false) ? 1 : 0});
+        cursor.addRow(new Object[]{"privacy.silent_typing", prefs.getBoolean("privacy.silent_typing", false) ? 1 : 0});
+        return cursor;
+    }
+
+    @Override public int update(Uri uri, ContentValues values, String selection,
+            String[] selectionArgs) {
+        Context context = getContext();
+        if (context == null || values == null) return 0;
+        String key = values.getAsString("key");
+        Boolean enabled = values.getAsBoolean("enabled");
+        if (key == null || enabled == null) return 0;
+        if (!"privacy.hide_seen".equals(key) && !"privacy.silent_typing".equals(key)) return 0;
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean(key, enabled).apply();
+        context.getContentResolver().notifyChange(uri, null);
+        return 1;
+    }
+
+    @Override public String getType(Uri uri) { return "vnd.android.cursor.dir/vnd.dk.feature"; }
+    @Override public Uri insert(Uri uri, ContentValues values) { throw new UnsupportedOperationException(); }
+    @Override public int delete(Uri uri, String selection, String[] selectionArgs) { throw new UnsupportedOperationException(); }
+}
