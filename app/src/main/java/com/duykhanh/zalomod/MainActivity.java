@@ -165,8 +165,8 @@ public class MainActivity extends Activity {
                             String status = cursor.getString(2);
                             String detail = cursor.getString(3);
                             report.append(names[i]).append(" · ")
-                                    .append(statusLabel(status)).append("\\n")
-                                    .append(detail).append("\\n\\n");
+                                    .append(statusLabel(status)).append("\n")
+                                    .append(detail).append("\n\n");
                         }
                     }
                 }
