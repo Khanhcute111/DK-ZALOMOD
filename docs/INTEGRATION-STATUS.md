@@ -37,3 +37,12 @@ The target branch initially contained a small overlay companion app, not an Xpos
 3. Add one low-risk, independently testable hook at a time.
 4. Add tests for supported and unsupported Zalo versions; unsupported builds must fail closed.
 5. Device-test with Zalo installed unchanged and confirm that disabling the module restores stock behavior.
+
+## Latest implementation checkpoint — 2026-11-30
+
+- Added a LibXposed API 102 hook on `Application.attach(Context)` solely to inspect the installed Zalo package identity after application context becomes available.
+- The probe compares the installed versionCode against the exact catalog code `260801903` for Zalo 26.08.01.
+- Unknown versions fail closed: no feature hooks are enabled.
+- The exact-version match is only an admission check. It is **not** evidence that any user-facing feature works.
+- CI for commit `925b38d0128bc9babab35acb2a1bddcdfdef1f10` completed successfully and uploaded `DK-ZALOMOD-debug`.
+- Current state: bootstrap + package/version probe compile. Zalo feature adapters, settings provider, exact symbol preflight, and device behavior tests are still not integrated. Do not install this build expecting hidden ads/seen/typing/photo-quality functions to work yet.
