@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.rgb(8, 12, 22));
         setContentView(root);
 
-        TextView brand = text("DK  /  ZALO MOD", 13, Color.rgb(64, 205, 255));
+        TextView brand = text("DK-ZALOMOD", 13, Color.rgb(64, 205, 255));
         root.addView(brand);
         TextView title = text("Duy Khánh Mod", 30, Color.WHITE);
         title.setPadding(0, dp(8), 0, dp(4));
@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "Đã lưu trên thiết bị", Toast.LENGTH_SHORT).show();
         });
 
-        TextView foot = text("DK ZaloXposed Mod • Lê Văn Duy Khánh 207\nMenu nổi chỉ tạo lối tắt do bạn chủ động bấm; không đọc trộm tin nhắn hay tự gửi nội dung.", 12, 0xff7e8da3);
+        TextView foot = text("DK-ZALOMOD • Lê Văn Duy Khánh 207\nMenu nổi chỉ tạo lối tắt do bạn chủ động bấm; không đọc trộm tin nhắn hay tự gửi nội dung.", 12, 0xff7e8da3);
         foot.setPadding(0, dp(22), 0, 0);
         root.addView(foot);
     }
