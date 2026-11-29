@@ -2,6 +2,7 @@ package com.duykhanh.zalomod;
 
 import android.app.Application;
 import android.content.Context;
+import android.content.ContentValues;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -94,6 +95,10 @@ public final class DKZaloModule extends XposedModule {
             if (versionCode == SUPPORTED_ZALO_VERSION_CODE) {
                 log(Log.INFO, TAG, "Exact Zalo profile match: " + versionName
                         + " (" + versionCode + "); starting feature preflight.");
+                setFeatureStatus("privacy.hide_seen", "scanning", "Đang dò hook trong Zalo " + versionName);
+                setFeatureStatus("privacy.silent_typing", "scanning", "Đang dò hook trong Zalo " + versionName);
+                setFeatureStatus("ads.hide_zinstant", "scanning", "Đang dò hook quảng cáo Zinstant");
+                setFeatureStatus("profile.restore_music", "scanning", "Đang dò hook nhạc hồ sơ");
                 targetContext = context.getApplicationContext();
                 currentZaloClassLoader = context.getClassLoader();
                 installZinstantAdHook(context.getClassLoader());
@@ -103,6 +108,11 @@ public final class DKZaloModule extends XposedModule {
             } else {
                 log(Log.WARN, TAG, "Unsupported Zalo build " + versionName + " (" + versionCode
                         + "); all feature hooks remain disabled.");
+                for (String key : new String[]{"privacy.hide_seen", "privacy.silent_typing",
+                        "ads.hide_zinstant", "profile.restore_music"}) {
+                    setFeatureStatus(key, "unsupported", "Không hỗ trợ Zalo " + versionName
+                            + " (" + versionCode + "); hook không được cài");
+                }
             }
         } catch (PackageManager.NameNotFoundException error) {
             log(Log.WARN, TAG, "Zalo package identity unavailable; hooks remain disabled", error);
@@ -146,11 +156,14 @@ public final class DKZaloModule extends XposedModule {
             List<MethodData> matches = dexKitBridge.findMethod(query);
             if (matches == null || matches.isEmpty()) {
                 log(Log.WARN, TAG, "No DexKit match for " + settingKey + "; skipped");
+                setFeatureStatus(settingKey, "not_found", "Không tìm thấy điểm móc trong bản Zalo này");
                 return;
             }
             if (matches.size() != 1) {
                 log(Log.WARN, TAG, "Expected one exact match for " + settingKey
                         + " but found " + matches.size() + "; refusing ambiguous hook");
+                setFeatureStatus(settingKey, "ambiguous", "Tìm thấy " + matches.size()
+                        + " kết quả; từ chối cài hook không rõ đích");
                 return;
             }
             int installed = 0;
@@ -164,8 +177,28 @@ public final class DKZaloModule extends XposedModule {
                 installed++;
             }
             log(Log.INFO, TAG, "Installed " + installed + " hook(s) for " + settingKey);
+            setFeatureStatus(settingKey, installed > 0 ? "installed" : "rejected",
+                    installed > 0 ? "Đã cài " + installed + " hook; cần kiểm tra hành vi thực tế"
+                            : "Không cài được hook hợp lệ");
         } catch (Throwable error) {
             log(Log.WARN, TAG, "Feature hook skipped for " + settingKey, error);
+        }
+    }
+
+
+    private void setFeatureStatus(String key, String status, String detail) {
+        try {
+            Context context = targetContext;
+            if (context == null) return;
+            ContentValues values = new ContentValues();
+            values.put("key", key);
+            values.put("status", status);
+            values.put("detail", detail);
+            context.getContentResolver().update(
+                    android.net.Uri.parse("content://com.duykhanh.zalomod.features/runtime"),
+                    values, null, null);
+        } catch (Throwable error) {
+            log(Log.WARN, TAG, "Could not publish runtime status for " + key, error);
         }
     }
 
@@ -204,6 +237,8 @@ public final class DKZaloModule extends XposedModule {
                                     StringMatchType.Equals)));
             if (matches == null || matches.size() != 1) {
                 log(Log.WARN, TAG, "Profile music target not unique; adapter skipped");
+                setFeatureStatus("profile.restore_music", "not_found",
+                        "Không có đúng một điểm móc nhạc hồ sơ");
                 return;
             }
             Method target = matches.get(0).getMethodInstance(currentZaloClassLoader);
@@ -223,6 +258,8 @@ public final class DKZaloModule extends XposedModule {
                 return chain.proceed();
             });
             log(Log.INFO, TAG, "Restore profile music adapter installed");
+            setFeatureStatus("profile.restore_music", "installed",
+                    "Đã cài hook nhạc hồ sơ; cần kiểm tra hành vi thực tế");
         } catch (Throwable error) {
             log(Log.WARN, TAG, "Profile music adapter skipped safely", error);
         }
@@ -274,9 +311,13 @@ public final class DKZaloModule extends XposedModule {
             });
             log(Log.INFO, TAG, "Hide Zinstant ad card hook installed: "
                     + targetMethod.toGenericString());
+            setFeatureStatus("ads.hide_zinstant", "installed",
+                    "Đã cài hook Zinstant; cần kiểm tra quảng cáo thực tế");
         } catch (Throwable error) {
             zinstantHookInstalled.set(false);
             log(Log.WARN, TAG, "Zinstant ad hook skipped safely", error);
+            setFeatureStatus("ads.hide_zinstant", "failed", error.getClass().getSimpleName()
+                    + ": " + String.valueOf(error.getMessage()));
         }
     }
 }
