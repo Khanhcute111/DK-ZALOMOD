@@ -1,0 +1,123 @@
+package com.duykhanh.zalomod;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+public class MainActivity extends Activity {
+    private static final int OVERLAY_REQ = 701;
+    private SharedPreferences prefs;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences("dk_zalo", MODE_PRIVATE);
+        getWindow().setStatusBarColor(Color.rgb(8, 12, 22));
+        getWindow().setNavigationBarColor(Color.rgb(8, 12, 22));
+        render();
+    }
+
+    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
+
+    private TextView text(String value, int size, int color) {
+        TextView t = new TextView(this);
+        t.setText(value); t.setTextSize(size); t.setTextColor(color);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        return t;
+    }
+
+    private Button button(String value) {
+        Button b = new Button(this);
+        b.setText(value);
+        b.setAllCaps(false);
+        return b;
+    }
+
+    private void render() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(22), dp(28), dp(22), dp(22));
+        root.setBackgroundColor(Color.rgb(8, 12, 22));
+        setContentView(root);
+
+        TextView brand = text("DK  /  ZALO MOD", 13, Color.rgb(64, 205, 255));
+        root.addView(brand);
+        TextView title = text("Duy Khánh Mod", 30, Color.WHITE);
+        title.setPadding(0, dp(8), 0, dp(4));
+        root.addView(title);
+        TextView subtitle = text("Floating tools • Local-first • Android", 13, 0xff9ba9bd);
+        root.addView(subtitle);
+
+        TextView status = text(Settings.canDrawOverlays(this)
+                ? "● Quyền hiển thị trên ứng dụng: ĐÃ CẤP"
+                : "○ Cần cấp quyền hiển thị trên ứng dụng", 14,
+                Settings.canDrawOverlays(this) ? 0xff5ee6a8 : 0xffffc56b);
+        status.setPadding(0, dp(22), 0, dp(12));
+        root.addView(status);
+
+        Button permission = button("1. CẤP QUYỀN MENU NỔI");
+        root.addView(permission);
+        permission.setOnClickListener(v -> {
+            if (!Settings.canDrawOverlays(this)) {
+                Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:" + getPackageName()));
+                startActivityForResult(i, OVERLAY_REQ);
+            } else Toast.makeText(this, "Đã có quyền menu nổi", Toast.LENGTH_SHORT).show();
+        });
+
+        Button start = button("2. BẬT MENU NỔI DK");
+        root.addView(start);
+        start.setOnClickListener(v -> {
+            if (!Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "Hãy cấp quyền menu nổi trước", Toast.LENGTH_LONG).show();
+                return;
+            }
+            Intent i = new Intent(this, FloatingMenuService.class).setAction(FloatingMenuService.ACTION_SHOW);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+            Toast.makeText(this, "Menu DK đang chạy", Toast.LENGTH_SHORT).show();
+        });
+
+        Button stop = button("TẮT MENU NỔI");
+        root.addView(stop);
+        stop.setOnClickListener(v -> stopService(new Intent(this, FloatingMenuService.class)));
+
+        TextView noteLabel = text("TIN NHẮN / GHI CHÚ NHANH", 13, 0xff9ba9bd);
+        noteLabel.setPadding(0, dp(24), 0, dp(8));
+        root.addView(noteLabel);
+        EditText snippet = new EditText(this);
+        snippet.setTextColor(Color.WHITE);
+        snippet.setHintTextColor(0xff718096);
+        snippet.setHint("Nhập câu trả lời nhanh để sao chép từ menu nổi");
+        snippet.setMinLines(2);
+        snippet.setText(prefs.getString("snippet", "Mình sẽ phản hồi bạn sau nhé!"));
+        root.addView(snippet, new LinearLayout.LayoutParams(-1, dp(104)));
+        Button save = button("LƯU CÂU TRẢ LỜI NHANH");
+        root.addView(save);
+        save.setOnClickListener(v -> {
+            prefs.edit().putString("snippet", snippet.getText().toString()).apply();
+            Toast.makeText(this, "Đã lưu trên thiết bị", Toast.LENGTH_SHORT).show();
+        });
+
+        TextView foot = text("DK ZaloXposed Mod • Lê Văn Duy Khánh 207\nMenu nổi chỉ tạo lối tắt do bạn chủ động bấm; không đọc trộm tin nhắn hay tự gửi nội dung.", 12, 0xff7e8da3);
+        foot.setPadding(0, dp(22), 0, 0);
+        root.addView(foot);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        render();
+    }
+}
