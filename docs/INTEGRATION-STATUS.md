@@ -66,9 +66,9 @@ The target branch initially contained a small overlay companion app, not an Xpos
 
 A direct source audit confirms the current ZaloXposed Gradle dependency is `io.github.libxposed:api:102.0.0`, while its published `META-INF/xposed/module.prop` currently declares `targetApiVersion=101`. The loader imports the LibXposed API hook interfaces, but its static initializer also unconditionally loads `ZaloXposedNative` and invokes the JNI method `MorpheConstants.isPatchedByMorphe()`. The native library is explicitly documented by upstream as closed-source and is used for package/signature spoofing, MicroG support and anti-rebranding checks. DK-ZALOMOD will not copy or recreate that opaque library. A root-framework adapter must therefore deliberately exclude or replace native-dependent paths before upstream Java hooks can be enabled safely.
 
-## Zinstant adapter anchor correction — 2026-11-30
+## Zinstant adapter anchor — schema revision 23
 
-- Re-read schema revision 23 for versionCode `260801903`: the profile declares `ad_item_view_class=com.zing.zalo.ui.widget.ZinstantAdItemView` and `ad_bind_method=i`.
-- Corrected DK-ZALOMOD from the incorrect initial method name `c` to `i`.
-- The adapter now accepts only one non-static `void` method with that name; missing or ambiguous matches fail closed.
-- CI must be rerun for this commit. No on-device success is claimed.
+- Rechecked the exact schema block beginning at `min_code=260801903` (revision 23). It declares `ad_bind_method=c`.
+- The previous note claiming method `i` was incorrect because it read the adjacent revision 22 block. The source adapter has been restored to `c`.
+- Adapter accepts only one non-static `void` overload with that name; missing or ambiguous matches fail closed.
+- This source change requires CI verification and on-device testing; no runtime success is claimed.
