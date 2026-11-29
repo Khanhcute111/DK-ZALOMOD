@@ -71,6 +71,8 @@ public class MainActivity extends Activity {
                 "Chặn tín hiệu đang nhập khi bạn soạn tin.");
         addFeatureSwitch(root, "Ẩn quảng cáo Zinstant", "ads.hide_zinstant",
                 "Ẩn thẻ quảng cáo Zinstant trong giao diện Zalo.");
+        addFeatureSwitch(root, "Khôi phục nhạc hồ sơ", "profile.restore_music",
+                "Mở lại các cờ tùy chọn nhạc hồ sơ theo adapter upstream.");
         TextView restartNote = text("Thay đổi tính năng cần khởi động lại Zalo. Chỉ hỗ trợ Zalo 26.08.01 ở bản thử nghiệm này.", 12, 0xffffc56b);
         restartNote.setPadding(0, dp(6), 0, dp(8));
         root.addView(restartNote);
