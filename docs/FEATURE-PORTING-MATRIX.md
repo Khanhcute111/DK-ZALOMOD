@@ -10,13 +10,13 @@ Runtime: LibXposed API 102. Unsupported versions fail closed.
 | Hide Zinstant card | Adapter integrated | Build/device verification pending | Targets `ZinstantAdItemView.c`; exact schema revision 23 anchor; user toggle `ads.hide_zinstant`. |
 | Hide seen status | DexKit adapter integrated | Build/device verification pending | Ported from upstream discovery pattern; disabled by default; setting key `privacy.hide_seen`. |
 | Silent typing | DexKit adapter integrated | Build/device verification pending | Ported from upstream discovery pattern; disabled by default; setting key `privacy.silent_typing`. |
-| Feature settings UI | Integrated | Build/device verification pending | Main activity toggles; Zalo reads state through exported read-only provider. Restart Zalo after changes. |
+| Restore profile music | Adapter integrated | Build/device verification pending | Ported from upstream preference-gate matcher; requires exact unique method match; setting `profile.restore_music`. |\n| Feature settings UI | Integrated | Build/device verification pending | Main activity toggles; Zalo reads state through exported read-only provider. Restart Zalo after changes. |
 
 ## Not yet integrated
 
 - Anti-recall / anti-delete message payload handling.
 - Original-quality photo/video sending.
-- Restore profile music and Google Drive backup.
+- Restore Google Drive backup.
 - Mini Chat / chat heads.
 - Custom ringtone and custom chat background.
 - AMOLED theme and menu customization.
