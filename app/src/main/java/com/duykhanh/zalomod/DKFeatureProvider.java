@@ -17,16 +17,28 @@ public final class DKFeatureProvider extends ContentProvider {
             String[] selectionArgs, String sortOrder) {
         Context context = getContext();
         if (context == null || !"/state".equals(uri.getPath())) return null;
-        MatrixCursor cursor = new MatrixCursor(new String[]{"key", "enabled"});
+        MatrixCursor cursor = new MatrixCursor(new String[]{"key", "enabled", "status", "detail"});
         var prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        cursor.addRow(new Object[]{"privacy.hide_seen", prefs.getBoolean("privacy.hide_seen", false) ? 1 : 0});
-        cursor.addRow(new Object[]{"privacy.silent_typing", prefs.getBoolean("privacy.silent_typing", false) ? 1 : 0});
-        cursor.addRow(new Object[]{"ads.hide_zinstant", prefs.getBoolean("ads.hide_zinstant", false) ? 1 : 0});
-        cursor.addRow(new Object[]{"profile.restore_music", prefs.getBoolean("profile.restore_music", false) ? 1 : 0});
+        cursor.addRow(new Object[]{"privacy.hide_seen", prefs.getBoolean("privacy.hide_seen", false) ? 1 : 0, prefs.getString("runtime.privacy.hide_seen.status", "unknown"), prefs.getString("runtime.privacy.hide_seen.detail", "Chưa có dữ liệu runtime")});
+        cursor.addRow(new Object[]{"privacy.silent_typing", prefs.getBoolean("privacy.silent_typing", false) ? 1 : 0, prefs.getString("runtime.privacy.silent_typing.status", "unknown"), prefs.getString("runtime.privacy.silent_typing.detail", "Chưa có dữ liệu runtime")});
+        cursor.addRow(new Object[]{"ads.hide_zinstant", prefs.getBoolean("ads.hide_zinstant", false) ? 1 : 0, prefs.getString("runtime.ads.hide_zinstant.status", "unknown"), prefs.getString("runtime.ads.hide_zinstant.detail", "Chưa có dữ liệu runtime")});
+        cursor.addRow(new Object[]{"profile.restore_music", prefs.getBoolean("profile.restore_music", false) ? 1 : 0, prefs.getString("runtime.profile.restore_music.status", "unknown"), prefs.getString("runtime.profile.restore_music.detail", "Chưa có dữ liệu runtime")});
         return cursor;
     }
 
-    @Override public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) { return 0; }
+    @Override public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) {
+        Context context = getContext();
+        if (context == null || !"/runtime".equals(uri.getPath()) || values == null) return 0;
+        String key = values.getAsString("key");
+        String status = values.getAsString("status");
+        String detail = values.getAsString("detail");
+        if (key == null || status == null) return 0;
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString("runtime." + key + ".status", status)
+                .putString("runtime." + key + ".detail", detail == null ? "" : detail)
+                .apply();
+        return 1;
+    }
     @Override public String getType(Uri uri) { return "vnd.android.cursor.dir/vnd.dk.feature"; }
     @Override public Uri insert(Uri uri, ContentValues values) { throw new UnsupportedOperationException(); }
     @Override public int delete(Uri uri, String selection, String[] selectionArgs) { throw new UnsupportedOperationException(); }
