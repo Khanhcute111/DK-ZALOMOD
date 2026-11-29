@@ -27,7 +27,7 @@ public final class DKZaloModule extends XposedModule {
     private static final long SUPPORTED_ZALO_VERSION_CODE = 260801903L;
     private static final String ZINSTANT_AD_VIEW =
             "com.zing.zalo.ui.widget.ZinstantAdItemView";
-    private static final String ZINSTANT_BIND_METHOD = "i";
+    private static final String ZINSTANT_BIND_METHOD = "c";
 
     private final AtomicBoolean contextProbeInstalled = new AtomicBoolean(false);
     private final AtomicBoolean versionReported = new AtomicBoolean(false);
