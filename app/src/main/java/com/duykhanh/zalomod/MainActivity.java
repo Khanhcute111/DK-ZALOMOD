@@ -69,6 +69,8 @@ public class MainActivity extends Activity {
                 "Chặn lời gọi gửi trạng thái đã xem từ Zalo.");
         addFeatureSwitch(root, "Ẩn trạng thái đang nhập", "privacy.silent_typing",
                 "Chặn tín hiệu đang nhập khi bạn soạn tin.");
+        addFeatureSwitch(root, "Ẩn quảng cáo Zinstant", "ads.hide_zinstant",
+                "Ẩn thẻ quảng cáo Zinstant trong giao diện Zalo.");
         TextView restartNote = text("Thay đổi tính năng cần khởi động lại Zalo. Chỉ hỗ trợ Zalo 26.08.01 ở bản thử nghiệm này.", 12, 0xffffc56b);
         restartNote.setPadding(0, dp(6), 0, dp(8));
         root.addView(restartNote);
