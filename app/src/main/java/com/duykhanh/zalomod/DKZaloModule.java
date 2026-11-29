@@ -6,26 +6,32 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.util.Log;
+import android.view.View;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.libxposed.api.XposedModule;
 import io.github.libxposed.api.XposedModuleInterface;
-import io.github.libxposed.api.XposedInterface;
 
 /**
  * DK-ZALOMOD LibXposed API 102 entry.
  *
- * This stage installs only a fail-closed version identity probe. It deliberately
- * does not enable feature hooks until their own symbol preflight is integrated.
+ * The only enabled feature in this checkpoint is the exact-profile Zinstant
+ * ad-card visibility hook for Zalo 26.08.01. Other Zalo builds fail closed.
  */
 public final class DKZaloModule extends XposedModule {
     private static final String TAG = "DK-ZALOMOD";
     private static final String ZALO_PACKAGE = "com.zing.zalo";
     private static final long SUPPORTED_ZALO_VERSION_CODE = 260801903L;
+    private static final String ZINSTANT_AD_VIEW =
+            "com.zing.zalo.ui.widget.ZinstantAdItemView";
+    private static final String ZINSTANT_BIND_METHOD = "c";
+
     private final AtomicBoolean contextProbeInstalled = new AtomicBoolean(false);
     private final AtomicBoolean versionReported = new AtomicBoolean(false);
+    private final AtomicBoolean zinstantHookInstalled = new AtomicBoolean(false);
 
     @Override
     public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
@@ -66,7 +72,8 @@ public final class DKZaloModule extends XposedModule {
     }
 
     private void inspectInstalledZalo(Context context) {
-        if (!ZALO_PACKAGE.equals(context.getPackageName()) || !versionReported.compareAndSet(false, true)) {
+        if (!ZALO_PACKAGE.equals(context.getPackageName())
+                || !versionReported.compareAndSet(false, true)) {
             return;
         }
         try {
@@ -76,13 +83,58 @@ public final class DKZaloModule extends XposedModule {
             String versionName = info.versionName == null ? "unknown" : info.versionName;
             if (versionCode == SUPPORTED_ZALO_VERSION_CODE) {
                 log(Log.INFO, TAG, "Exact Zalo profile match: " + versionName
-                        + " (" + versionCode + "). Feature hooks remain disabled pending per-feature preflight.");
+                        + " (" + versionCode + "); starting feature preflight.");
+                installZinstantAdHook(context.getClassLoader());
             } else {
                 log(Log.WARN, TAG, "Unsupported Zalo build " + versionName + " (" + versionCode
                         + "); all feature hooks remain disabled.");
             }
         } catch (PackageManager.NameNotFoundException error) {
             log(Log.WARN, TAG, "Zalo package identity unavailable; hooks remain disabled", error);
+        }
+    }
+
+    /**
+     * Hides the native Zinstant ad card after its own bind method completes.
+     * This is deliberately limited to the exact class/method pair in the
+     * statically verified 26.08.01 symbol profile. It does not block requests,
+     * modify account state, or touch non-ad message content.
+     */
+    private void installZinstantAdHook(ClassLoader classLoader) {
+        if (classLoader == null || !zinstantHookInstalled.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            Class<?> adViewClass = Class.forName(ZINSTANT_AD_VIEW, false, classLoader);
+            if (!View.class.isAssignableFrom(adViewClass)) {
+                throw new IllegalStateException("Zinstant ad target is not an Android View");
+            }
+
+            int hooked = 0;
+            for (Method method : adViewClass.getDeclaredMethods()) {
+                if (!ZINSTANT_BIND_METHOD.equals(method.getName())
+                        || Modifier.isStatic(method.getModifiers())) {
+                    continue;
+                }
+                String hookId = "dk-zalomod-hide-zinstant-" + method.toGenericString();
+                hook(method).setId(hookId).intercept(chain -> {
+                    Object result = chain.proceed();
+                    Object target = chain.getThisObject();
+                    if (target instanceof View) {
+                        ((View) target).setVisibility(View.GONE);
+                    }
+                    return result;
+                });
+                hooked++;
+            }
+
+            if (hooked == 0) {
+                throw new NoSuchMethodException(ZINSTANT_AD_VIEW + "#" + ZINSTANT_BIND_METHOD);
+            }
+            log(Log.INFO, TAG, "Hide Zinstant ad card hook installed; bind overloads=" + hooked);
+        } catch (Throwable error) {
+            zinstantHookInstalled.set(false);
+            log(Log.WARN, TAG, "Zinstant ad hook skipped safely", error);
         }
     }
 }
