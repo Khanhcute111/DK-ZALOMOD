@@ -41,6 +41,7 @@ public final class DKZaloModule extends XposedModule {
     private final AtomicBoolean privacyHooksInstalled = new AtomicBoolean(false);
     private static DexKitBridge dexKitBridge;
     private static volatile ClassLoader currentZaloClassLoader;
+    private static volatile Context targetContext;
 
     @Override
     public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
@@ -93,6 +94,7 @@ public final class DKZaloModule extends XposedModule {
             if (versionCode == SUPPORTED_ZALO_VERSION_CODE) {
                 log(Log.INFO, TAG, "Exact Zalo profile match: " + versionName
                         + " (" + versionCode + "); starting feature preflight.");
+                targetContext = context.getApplicationContext();
                 currentZaloClassLoader = context.getClassLoader();
                 installZinstantAdHook(context.getClassLoader());
                 installPrivacyHooks(context);
@@ -170,7 +172,7 @@ public final class DKZaloModule extends XposedModule {
         try {
             android.net.Uri uri = android.net.Uri.parse(
                     "content://com.duykhanh.zalomod.features/state");
-            cursor = getApplicationContext().getContentResolver()
+            cursor = targetContext.getContentResolver()
                     .query(uri, new String[]{"key", "enabled"}, null, null, null);
             if (cursor == null) return false;
             while (cursor.moveToNext()) {
