@@ -46,3 +46,17 @@ The target branch initially contained a small overlay companion app, not an Xpos
 - The exact-version match is only an admission check. It is **not** evidence that any user-facing feature works.
 - CI for commit `925b38d0128bc9babab35acb2a1bddcdfdef1f10` completed successfully and uploaded `DK-ZALOMOD-debug`.
 - Current state: bootstrap + package/version probe compile. Zalo feature adapters, settings provider, exact symbol preflight, and device behavior tests are still not integrated. Do not install this build expecting hidden ads/seen/typing/photo-quality functions to work yet.
+
+
+## Functional feature checkpoint — Zinstant ad-card visibility
+
+- Added an API 102 interceptor for the exact Zalo 26.08.01 profile:
+  - class: `com.zing.zalo.ui.widget.ZinstantAdItemView`
+  - bind method: `c`
+- The interceptor proceeds with the original bind call, then sets the bound ad view to `View.GONE`.
+- It is installed only after the package identity and exact versionCode `260801903` check succeeds.
+- Other Zalo builds are fail-closed. A missing class, non-View target, or missing bind overload skips the feature without stopping Zalo startup.
+- CI build succeeded for commit `cb213221c24b47567005ab817d44a8e4e3225557`; artifact `DK-ZALOMOD-debug` was uploaded.
+- Evidence level: source integrated + CI compiled. The upstream symbol profile is static-verified; the hook has **not** yet been runtime-tested on the user's phone. Do not describe the feature as device-confirmed.
+- Scope: this hides the Zinstant ad card view only. It does not block ad network requests or claim to remove every ad placement.
+- The current hook is enabled by default for the exact profile; a user-facing toggle is not yet implemented.
