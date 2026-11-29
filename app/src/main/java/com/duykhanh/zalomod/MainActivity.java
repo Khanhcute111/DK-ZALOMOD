@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.content.Context;
+import android.database.Cursor;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.view.Gravity;
@@ -73,6 +74,7 @@ public class MainActivity extends Activity {
                 "Ẩn thẻ quảng cáo Zinstant trong giao diện Zalo.");
         addFeatureSwitch(root, "Khôi phục nhạc hồ sơ", "profile.restore_music",
                 "Mở lại các cờ tùy chọn nhạc hồ sơ theo adapter upstream.");
+        addRuntimeDiagnostics(root);
         TextView restartNote = text("Thay đổi tính năng cần khởi động lại Zalo. Chỉ hỗ trợ Zalo 26.08.01 ở bản thử nghiệm này.", 12, 0xffffc56b);
         restartNote.setPadding(0, dp(6), 0, dp(8));
         root.addView(restartNote);
@@ -132,6 +134,65 @@ public class MainActivity extends Activity {
         root.addView(foot);
     }
 
+
+
+    private void addRuntimeDiagnostics(LinearLayout root) {
+        TextView heading = text("TRẠNG THÁI HOOK TRONG ZALO", 13, 0xff9ba9bd);
+        heading.setPadding(0, dp(18), 0, dp(8));
+        root.addView(heading);
+        TextView output = text("Chưa có dữ liệu. Mở Zalo để module kiểm tra hook.", 12, 0xffc6d2e2);
+        output.setGravity(Gravity.TOP);
+        output.setPadding(dp(12), dp(12), dp(12), dp(12));
+        output.setBackgroundColor(Color.rgb(18, 26, 40));
+        root.addView(output, new LinearLayout.LayoutParams(-1, -2));
+        Button refresh = button("LÀM MỚI CHẨN ĐOÁN");
+        root.addView(refresh);
+        Runnable load = () -> {
+            StringBuilder report = new StringBuilder();
+            String[] labels = {"privacy.hide_seen", "privacy.silent_typing",
+                    "ads.hide_zinstant", "profile.restore_music"};
+            String[] names = {"Ẩn đã xem", "Ẩn đang nhập", "Ẩn Zinstant", "Nhạc hồ sơ"};
+            Cursor cursor = null;
+            try {
+                cursor = getContentResolver().query(
+                        Uri.parse("content://com.duykhanh.zalomod.features/state"),
+                        new String[]{"key", "enabled", "status", "detail"}, null, null, null);
+                if (cursor != null) {
+                    while (cursor.moveToNext()) {
+                        String key = cursor.getString(0);
+                        for (int i = 0; i < labels.length; i++) {
+                            if (!labels[i].equals(key)) continue;
+                            String status = cursor.getString(2);
+                            String detail = cursor.getString(3);
+                            report.append(names[i]).append(" · ")
+                                    .append(statusLabel(status)).append("\\n")
+                                    .append(detail).append("\\n\\n");
+                        }
+                    }
+                }
+            } catch (Throwable error) {
+                report.append("Không đọc được trạng thái: ")
+                        .append(error.getClass().getSimpleName());
+            } finally {
+                if (cursor != null) cursor.close();
+            }
+            if (report.length() == 0) report.append("Chưa có dữ liệu runtime. Hãy mở Zalo sau khi bật module.");
+            output.setText(report.toString().trim());
+        };
+        refresh.setOnClickListener(v -> load.run());
+        load.run();
+    }
+
+    private String statusLabel(String status) {
+        if ("installed".equals(status)) return "ĐÃ CÀI HOOK";
+        if ("scanning".equals(status)) return "ĐANG KIỂM TRA";
+        if ("not_found".equals(status)) return "KHÔNG TÌM THẤY";
+        if ("ambiguous".equals(status)) return "KẾT QUẢ MƠ HỒ";
+        if ("unsupported".equals(status)) return "KHÔNG HỖ TRỢ";
+        if ("failed".equals(status)) return "CÀI ĐẶT THẤT BẠI";
+        if ("rejected".equals(status)) return "BỊ TỪ CHỐI";
+        return "CHƯA CÓ DỮ LIỆU";
+    }
 
     private void addFeatureSwitch(LinearLayout root, String label, String key, String description) {
         LinearLayout row = new LinearLayout(this);
