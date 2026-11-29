@@ -37,3 +37,8 @@ Until those gates are met, the feature is marked **not verified**, not “workin
 - Do not repackage, resign, or replace Zalo.
 - Do not import the opaque private `ZaloXposedNative` binary.
 - Preserve upstream license notices and attribution when adapting code.
+
+
+## Zinstant anchor correction — 2026-11-30
+
+The schema revision 23 profile identifies the Zinstant ad item bind method as **`i`**, not `c`. DK-ZALOMOD's first adapter draft used the wrong method name and therefore must not be treated as a verified hook. The adapter has been corrected to target the exact `i` instance method with `void` return type, and now refuses installation if the anchor is missing or ambiguous. This remains static-profile integration only; runtime behavior is still pending on-device verification.
