@@ -39,6 +39,6 @@ Until those gates are met, the feature is marked **not verified**, not “workin
 - Preserve upstream license notices and attribution when adapting code.
 
 
-## Zinstant anchor correction — 2026-11-30
+## Zinstant symbol anchor — schema revision 23
 
-The schema revision 23 profile identifies the Zinstant ad item bind method as **`i`**, not `c`. DK-ZALOMOD's first adapter draft used the wrong method name and therefore must not be treated as a verified hook. The adapter has been corrected to target the exact `i` instance method with `void` return type, and now refuses installation if the anchor is missing or ambiguous. This remains static-profile integration only; runtime behavior is still pending on-device verification.
+The exact profile for versionCode `260801903` declares `ad_item_view_class=com.zing.zalo.ui.widget.ZinstantAdItemView` and `ad_bind_method=c`. The adapter targets this method and refuses installation if no unique non-static `void` overload exists. Static mapping is not proof of device behavior.
