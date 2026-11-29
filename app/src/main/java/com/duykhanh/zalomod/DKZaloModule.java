@@ -98,6 +98,8 @@ public final class DKZaloModule extends XposedModule {
                 currentZaloClassLoader = context.getClassLoader();
                 installZinstantAdHook(context.getClassLoader());
                 installPrivacyHooks(context);
+            installProfileMusicHook();
+
             } else {
                 log(Log.WARN, TAG, "Unsupported Zalo build " + versionName + " (" + versionCode
                         + "); all feature hooks remain disabled.");
