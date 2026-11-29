@@ -27,7 +27,7 @@ public final class DKZaloModule extends XposedModule {
     private static final long SUPPORTED_ZALO_VERSION_CODE = 260801903L;
     private static final String ZINSTANT_AD_VIEW =
             "com.zing.zalo.ui.widget.ZinstantAdItemView";
-    private static final String ZINSTANT_BIND_METHOD = "c";
+    private static final String ZINSTANT_BIND_METHOD = "i";
 
     private final AtomicBoolean contextProbeInstalled = new AtomicBoolean(false);
     private final AtomicBoolean versionReported = new AtomicBoolean(false);
@@ -110,28 +110,36 @@ public final class DKZaloModule extends XposedModule {
                 throw new IllegalStateException("Zinstant ad target is not an Android View");
             }
 
-            int hooked = 0;
+            Method targetMethod = null;
             for (Method method : adViewClass.getDeclaredMethods()) {
                 if (!ZINSTANT_BIND_METHOD.equals(method.getName())
-                        || Modifier.isStatic(method.getModifiers())) {
+                        || Modifier.isStatic(method.getModifiers())
+                        || method.getReturnType() != void.class) {
                     continue;
                 }
-                String hookId = "dk-zalomod-hide-zinstant-" + method.toGenericString();
-                hook(method).setId(hookId).intercept(chain -> {
-                    Object result = chain.proceed();
-                    Object target = chain.getThisObject();
-                    if (target instanceof View) {
-                        ((View) target).setVisibility(View.GONE);
-                    }
-                    return result;
-                });
-                hooked++;
+                if (targetMethod != null) {
+                    throw new IllegalStateException(
+                            "Ambiguous Zinstant bind anchor; refusing broad hook");
+                }
+                targetMethod = method;
             }
 
-            if (hooked == 0) {
-                throw new NoSuchMethodException(ZINSTANT_AD_VIEW + "#" + ZINSTANT_BIND_METHOD);
+            if (targetMethod == null) {
+                throw new NoSuchMethodException(
+                        ZINSTANT_AD_VIEW + "#" + ZINSTANT_BIND_METHOD + "():void");
             }
-            log(Log.INFO, TAG, "Hide Zinstant ad card hook installed; bind overloads=" + hooked);
+
+            String hookId = "dk-zalomod-hide-zinstant-" + targetMethod.toGenericString();
+            hook(targetMethod).setId(hookId).intercept(chain -> {
+                Object result = chain.proceed();
+                Object target = chain.getThisObject();
+                if (target instanceof View) {
+                    ((View) target).setVisibility(View.GONE);
+                }
+                return result;
+            });
+            log(Log.INFO, TAG, "Hide Zinstant ad card hook installed: "
+                    + targetMethod.toGenericString());
         } catch (Throwable error) {
             zinstantHookInstalled.set(false);
             log(Log.WARN, TAG, "Zinstant ad hook skipped safely", error);
