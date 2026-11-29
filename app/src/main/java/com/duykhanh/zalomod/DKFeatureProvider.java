@@ -24,20 +24,6 @@ public final class DKFeatureProvider extends ContentProvider {
         return cursor;
     }
 
-    @Override public int update(Uri uri, ContentValues values, String selection,
-            String[] selectionArgs) {
-        Context context = getContext();
-        if (context == null || values == null) return 0;
-        String key = values.getAsString("key");
-        Boolean enabled = values.getAsBoolean("enabled");
-        if (key == null || enabled == null) return 0;
-        if (!"privacy.hide_seen".equals(key) && !"privacy.silent_typing".equals(key)) return 0;
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putBoolean(key, enabled).apply();
-        context.getContentResolver().notifyChange(uri, null);
-        return 1;
-    }
-
     @Override public String getType(Uri uri) { return "vnd.android.cursor.dir/vnd.dk.feature"; }
     @Override public Uri insert(Uri uri, ContentValues values) { throw new UnsupportedOperationException(); }
     @Override public int delete(Uri uri, String selection, String[] selectionArgs) { throw new UnsupportedOperationException(); }
