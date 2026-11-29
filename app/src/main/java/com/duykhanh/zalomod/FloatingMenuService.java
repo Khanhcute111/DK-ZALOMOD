@@ -27,7 +27,7 @@ public class FloatingMenuService extends Service {
     public static final String ACTION_SHOW = "com.duykhanh.zalomod.SHOW";
     private static final String CHANNEL = "dk_floating_menu";
     private WindowManager wm;
-    private View bubble;
+    private TextView bubble;
     private View panel;
     private WindowManager.LayoutParams bubbleParams, panelParams;
     private boolean expanded = false;
@@ -38,7 +38,7 @@ public class FloatingMenuService extends Service {
         Notification.Builder nb = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         Notification n = nb.setSmallIcon(android.R.drawable.ic_menu_view)
-                .setContentTitle("DK Zalo Mod đang hoạt động")
+                .setContentTitle("DK-ZALOMOD đang hoạt động")
                 .setContentText("Menu nổi sẵn sàng trên màn hình")
                 .setOngoing(true).build();
         if (Build.VERSION.SDK_INT >= 34) {
@@ -85,12 +85,12 @@ public class FloatingMenuService extends Service {
         bubbleParams.gravity = Gravity.TOP | Gravity.END;
         bubbleParams.x = dp(10); bubbleParams.y = dp(220);
         bubble.setOnTouchListener(new View.OnTouchListener() {
-            float downX, downY; int startX, startY; long downAt;
+            float downX, downY; int startX, startY;
             @Override public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getAction()) {
                     case MotionEvent.ACTION_DOWN:
                         downX=e.getRawX(); downY=e.getRawY();
-                        startX=bubbleParams.x; startY=bubbleParams.y; downAt=System.currentTimeMillis(); return true;
+                        startX=bubbleParams.x; startY=bubbleParams.y; return true;
                     case MotionEvent.ACTION_MOVE:
                         bubbleParams.x = Math.max(0, startX + (int)(downX-e.getRawX()));
                         bubbleParams.y = Math.max(0, startY + (int)(e.getRawY()-downY));
@@ -112,7 +112,7 @@ public class FloatingMenuService extends Service {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(9), dp(9), dp(9), dp(9));
         box.setBackground(bg(0xee0b1422, 20));
-        addAction(box, "DK ZALO MOD  ·  ×", true, this::removePanel);
+        addAction(box, "DK-ZALOMOD  ·  ×", true, this::removePanel);
         addAction(box, "Mở Zalo", false, this::openZalo);
         addAction(box, "Sao chép câu trả lời nhanh", false, this::copySnippet);
         addAction(box, "Mở ghi chú DK", false, this::openNotes);
