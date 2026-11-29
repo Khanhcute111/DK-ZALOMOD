@@ -21,7 +21,7 @@ public final class DKFeatureProvider extends ContentProvider {
         var prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         cursor.addRow(new Object[]{"privacy.hide_seen", prefs.getBoolean("privacy.hide_seen", false) ? 1 : 0});
         cursor.addRow(new Object[]{"privacy.silent_typing", prefs.getBoolean("privacy.silent_typing", false) ? 1 : 0});
-        cursor.addRow(new Object[]{"ads.hide_zinstant", prefs.getBoolean("ads.hide_zinstant", false) ? 1 : 0});
+        cursor.addRow(new Object[]{"ads.hide_zinstant", prefs.getBoolean("ads.hide_zinstant", false) ? 1 : 0});\n        cursor.addRow(new Object[]{"profile.restore_music", prefs.getBoolean("profile.restore_music", false) ? 1 : 0});
         return cursor;
     }
 
