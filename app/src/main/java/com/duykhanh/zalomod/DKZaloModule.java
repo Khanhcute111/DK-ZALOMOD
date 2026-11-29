@@ -24,8 +24,8 @@ import io.github.libxposed.api.XposedModuleInterface;
 /**
  * DK-ZALOMOD LibXposed API 102 entry.
  *
- * The only enabled feature in this checkpoint is the exact-profile Zinstant
- * ad-card visibility hook for Zalo 26.08.01. Other Zalo builds fail closed.
+ * Current adapters: Zinstant ad-card visibility, hide-seen and silent-typing.
+ * All features are toggle-controlled; other Zalo builds fail closed.
  */
 public final class DKZaloModule extends XposedModule {
     private static final String TAG = "DK-ZALOMOD";
@@ -146,9 +146,9 @@ public final class DKZaloModule extends XposedModule {
                 log(Log.WARN, TAG, "No DexKit match for " + settingKey + "; skipped");
                 return;
             }
-            if (matches.size() > 3) {
-                log(Log.WARN, TAG, "Too many matches for " + settingKey
-                        + " (" + matches.size() + "); refusing broad hook");
+            if (matches.size() != 1) {
+                log(Log.WARN, TAG, "Expected one exact match for " + settingKey
+                        + " but found " + matches.size() + "; refusing ambiguous hook");
                 return;
             }
             int installed = 0;
@@ -225,7 +225,7 @@ public final class DKZaloModule extends XposedModule {
             hook(targetMethod).setId(hookId).intercept(chain -> {
                 Object result = chain.proceed();
                 Object target = chain.getThisObject();
-                if (target instanceof View) {
+                if (target instanceof View && isFeatureEnabled("ads.hide_zinstant")) {
                     ((View) target).setVisibility(View.GONE);
                 }
                 return result;
