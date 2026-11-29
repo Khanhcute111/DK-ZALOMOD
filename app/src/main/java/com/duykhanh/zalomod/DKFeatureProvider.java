@@ -24,6 +24,7 @@ public final class DKFeatureProvider extends ContentProvider {
         return cursor;
     }
 
+    @Override public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) { return 0; }
     @Override public String getType(Uri uri) { return "vnd.android.cursor.dir/vnd.dk.feature"; }
     @Override public Uri insert(Uri uri, ContentValues values) { throw new UnsupportedOperationException(); }
     @Override public int delete(Uri uri, String selection, String[] selectionArgs) { throw new UnsupportedOperationException(); }
